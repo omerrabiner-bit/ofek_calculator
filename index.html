@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>מחשבון תכנית אופק</title>
+<style>
+/* גרסה עצמאית: נפתחת בכל דפדפן, גם בלי חיבור לאינטרנט. הנתונים נשמרים רק בדפדפן של מי שמשתמש בה. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a141b);--ink:light-dark(#0c1a23,#e4edf2);--mute:light-dark(#566873,#94a8b4);--line:light-dark(#d9e2e7,#22343f);--panel:light-dark(#f2f6f8,#101e27);--sea:light-dark(#0b4f78,#5fb2e0);--deep:light-dark(#062c43,#b7dcf2);--band:light-dark(#073550,#06212f);--pre:light-dark(#c6d3db,#2c414d);--int:light-dark(#8fb8d0,#30627f);--xs:light-dark(#c4952a,#d9ad48);--bad:light-dark(#d8461f,#ff7a52);--badbg:light-dark(#fdeee8,#3a1a10);--ok:light-dark(#1b7a55,#5fd0a0);--okbg:light-dark(#e7f5ee,#0f2c20)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Assistant,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,h4,.num{font-family:Heebo,Assistant,"Segoe UI",Arial,sans-serif}
+.band{padding-block:clamp(22px,3vw,40px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin-inline:auto}
+header.band{background:var(--band);color:#fff;padding-block:26px 24px}
+header h1{margin:0;font-size:clamp(30px,4vw,44px);line-height:1.05;font-weight:800}
+header p{margin:8px 0 0;max-width:72ch;color:#cfe3ee}
+.res{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:28px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px}
+.big{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.big .num{font-size:clamp(64px,9vw,104px);font-weight:800;line-height:1;color:var(--sea)}
+.big .cap{font-size:20px;font-weight:700;max-width:17ch;line-height:1.25}
+.exact{color:var(--mute);font-size:14px;margin-top:4px}
+.rows{margin:14px 0 0}
+.rows div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
+.rows b{font-family:Heebo,"Segoe UI",Arial,sans-serif;white-space:nowrap}
+.berth{margin-bottom:16px}
+.berth h3{font-size:15px;margin:0 0 6px}
+.bar{position:relative;height:32px;border-radius:5px;background:repeating-linear-gradient(-45deg,var(--badbg) 0 6px,transparent 6px 12px);border:1px solid var(--line);overflow:hidden;display:flex}
+.bar span{height:100%;display:block;border-inline-end:1px solid var(--bg)}
+.bar i{position:absolute;top:0;bottom:0;border-inline-start:2px dashed var(--ink)}
+.ticks{display:flex;font-size:13px;color:var(--mute);margin-top:3px}
+.ticks span{flex:1;text-align:center;border-inline-start:1px solid var(--line)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-inline-end:5px}
+.msg{padding:12px 14px;border-radius:8px;font-size:15px}
+.msg.ok{background:var(--okbg);border-inline-start:4px solid var(--ok)}
+.msg.bad{background:var(--badbg);border-inline-start:4px solid var(--bad)}
+.msg ul{margin:6px 0 0;padding-inline-start:20px}
+.card{border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:22px}
+.ch{display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;align-items:center}
+.ch h3{margin:0;font-size:24px;line-height:1.1}
+.sub{color:var(--mute);font-size:14px}
+.intake{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.intake label{font-weight:700}
+.intake input,.gen input[type=number]{width:76px;font:16px Assistant,"Segoe UI",Arial,sans-serif;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-height:44px;text-align:center}
+.intake input:focus-visible,.gen input:focus-visible{outline:2px solid var(--sea)}
+.contrib{margin-top:10px;font-size:15px}
+.contrib b{font-family:Heebo,"Segoe UI",Arial,sans-serif;color:var(--sea)}
+.tctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:2px 24px;margin-top:14px}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center}
+.ctl label{font-weight:600;font-size:15px}
+.ctl .v{font-family:Heebo,"Segoe UI",Arial,sans-serif;font-weight:800;font-size:17px;color:var(--sea);white-space:nowrap}
+.ctl small{grid-column:1/-1;color:var(--mute);font-size:13px;margin-top:-6px}
+input[type=range]{grid-column:1/-1;width:100%;height:42px;margin:0;background:transparent;-webkit-appearance:none;appearance:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--line)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--sea);border:3px solid var(--bg);margin-top:-9px;box-shadow:0 0 0 1px var(--sea)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--sea);border:3px solid var(--bg)}
+input[type=range]:focus-visible{outline:2px solid var(--sea);outline-offset:2px;border-radius:4px}
+.fill{min-height:32px;padding:2px 10px;font-size:13px;margin-top:2px}
+.path{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap}
+.ph h4{margin:0;font-size:17px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:13px;font-weight:700;padding:3px 10px;border-radius:20px;white-space:nowrap}
+.chip.ok{background:var(--okbg);color:var(--ok)}
+.chip.bad{background:var(--badbg);color:var(--bad)}
+.gantt{position:relative;height:54px;margin-top:10px;background:var(--panel);border-radius:5px}
+.seg{position:absolute;top:0;height:54px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;line-height:1.15;font-weight:700;overflow:hidden;white-space:normal;overflow-wrap:break-word;padding:0 3px;border-inline-end:2px solid var(--bg);color:#0c1a23}
+.seg.nir{background:var(--sea);color:#fff}.seg.s5{background:var(--deep);color:light-dark(#fff,#062c43)}
+.seg.pre{background:var(--pre);color:var(--ink)}.seg.int{background:repeating-linear-gradient(-45deg,var(--int) 0 5px,color-mix(in srgb,var(--int) 70%,var(--bg)) 5px 10px);color:var(--ink)}
+.seg.xs{background:var(--xs)}
+.end60{position:absolute;top:-6px;bottom:-6px;border-inline-start:2px solid var(--ink)}
+.chain{position:relative;height:22px;margin-top:4px}
+.chain div{position:absolute;top:8px;height:3px;border-radius:2px;background:var(--ok)}
+.chain div.bad{background:var(--bad)}
+.chain span{position:absolute;top:-1px;font-size:13px;font-weight:700;white-space:nowrap;background:var(--bg);padding:0 6px}
+.yrs{display:flex;font-size:13px;color:var(--mute)}
+.yrs span{flex:1;border-inline-start:1px solid var(--line);padding-inline-start:4px}
+.list{font-size:14px;color:var(--mute);margin-top:6px}
+.lastctl{margin-top:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center;max-width:620px}
+.lastctl label{font-weight:600;font-size:15px}
+.lastctl button{min-height:36px;padding:4px 12px;font-size:14px}
+.leave{margin-top:12px;background:var(--panel);border-radius:8px;padding:12px 16px}
+.leave h5{margin:0 0 6px;font-size:15px;font-family:Heebo,"Segoe UI",Arial,sans-serif}
+.leave ul{margin:0;padding-inline-start:20px;font-size:15px}
+.leave .best{font-weight:700}
+.leavebox{border:1px solid var(--line);border-inline-start:4px solid var(--xs);border-radius:10px;padding:20px}
+.leavebox h2{margin:0 0 4px;font-size:22px}
+.leavebox>p{margin:0 0 14px;max-width:90ch}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px 28px}
+.lcol h3{margin:0 0 6px;font-size:18px}
+.lcol h4{margin:10px 0 4px;font-size:15px;color:var(--mute)}
+.lcol ul{margin:0;padding-inline-start:20px;font-size:15px}
+.lcol .best{font-weight:700}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+button{font:600 15px Assistant,"Segoe UI",Arial,sans-serif;min-height:44px;padding:8px 16px;border-radius:6px;border:1px solid var(--sea);background:var(--bg);color:var(--sea);cursor:pointer}
+button:hover{background:var(--panel)}button:focus-visible{outline:2px solid var(--sea);outline-offset:2px}
+.gen{background:var(--panel);border-top:1px solid var(--line)}
+.gen h2{margin:0 0 10px;font-size:20px}
+.gg{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px 28px;align-items:center}
+.ships{display:flex;gap:12px;flex-wrap:wrap}
+.ships label{display:flex;align-items:center;gap:8px;font-weight:600}
+.fixed{margin:12px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.fixed li{font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:3px 10px;white-space:nowrap}
+footer{color:var(--mute);font-size:13px}
+@media(max-width:860px){.res{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.bar span,.seg{transition:width .25s,inset-inline-start .25s}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>מחשבון תכנית אופק – מסלול פיקוד על ספינה</h1>
+<p>מזינים לכל מסלול כמה קצינים צפויים להתחיל אותו בשנה, כמספר מדויק או כטווח, וקובעים את אורכי הקדנציות שלו. הכלי מחשב כמה קצינים צריכים להתחיל את התכנית בכל שנה כדי שלא יהיו פערי איוש בפיקוד על נירית ועל סער 5, ובודק אם הכמות שהוזנה מספיקה. החישוב הוא למצב יציב.</p>
+</div></header>
+
+<section class="band"><div class="wrap res" aria-live="polite">
+<div class="panel">
+<div class="big"><span class="num" id="N"></span><span class="cap">קצינים צריכים להתחיל את התכנית בכל שנה</span></div>
+<div class="exact" id="Nx"></div>
+<div class="rows" id="rows"></div>
+</div>
+<div>
+<div id="msg"></div>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap" id="cards"></div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap leavebox">
+<h2>מועדים מומלצים לחל"ת</h2>
+<p class="sub">חל"ת של עד 6 חודשים, שלא נספרים ב-60 החודשים של התכנית. המועדים מתעדכנים לפי הסליידרים. המועד המומלץ ביותר הוא לפני ההתמחות לנירית, כי הוא לא נוגע ברצף הפיקוד. לא מומלץ לקחת חל"ת באמצע קדנציה, בין ההתמחות לנירית לבין הפיקוד, או בין הפיקוד על נירית לבין ההתמחות והפיקוד על סער 5.</p>
+<div class="lgrid" id="leaveGrid"></div>
+</div></section>
+
+<section class="band gen"><div class="wrap">
+<h2>הנחות כלליות</h2>
+<div class="gg">
+<div class="ctl"><label for="E">מעברים לאקס מפקד סטי"ל בשנה (אחרי נירית, במקום סער 5)</label><span class="v" id="E-v"></span><input type="range" id="E" min="0" max="4" step="0.5"><small>ממוצע של כשניים בשנה. המעברים מתחלקים בין המסלולים לפי מספר הקצינים בכל מסלול</small></div>
+<div class="ctl"><label for="A">נשירה לאורך התכנית</label><span class="v" id="A-v"></span><input type="range" id="A" min="0" max="30" step="1"><small>אחוז מהנכנסים שלא מגיעים לפיקוד</small></div>
+<div class="ships"><label>ניריות <input type="number" id="NN" min="1" max="20" step="1"></label><label>סערי 5 <input type="number" id="NS" min="1" max="10" step="1"></label></div>
+</div>
+<ul class="fixed"><li>רענון בט"ש 3 ח' (לפני התכנית)</li><li>פי"מ 6 ח'</li><li>פיקוד דבורה 8 ח'</li><li>התמחות נירית 4 ח'</li><li>התמחות סער 5 – 2 ח'</li><li>תכנית 60 ח'</li><li>רצף פיקוד עד 36 ח'</li><li>חל"ת עד 6 ח' (לא נספר)</li></ul>
+<div style="margin-top:14px"><button id="reset" type="button">חזרה לערכי ברירת המחדל</button></div>
+</div></section>
+
+<footer class="band"><div class="wrap">איך מחושב: מכל מסלול מגיעים לפיקוד הקצינים שהוזנו, פחות הנשירה. מספר המעברים לאקס מפקד סטי"ל (במקום סער 5) מתחלק בין המסלולים לפי מספר הקצינים בכל אחד, וכל השאר ממשיכים לסער 5. מכל מסלול נגזרים חודשי הפיקוד שהוא ממלא בכל שנה לפי אורכי הקדנציות שלו, והם מושווים לתקנים: ניריות × 12 וסערי 5 × 12. המספר הנדרש הוא הכמות הקטנה ביותר שממלאת את שני סוגי הספינות, כשהחלוקה בין המסלולים נשארת כפי שהוזנה. כשמוזן טווח, הכלי בודק את כל השילובים בתוכו ומציג את התוצאה המחמירה. אקס מפקד סטי"ל אחרי סער 5 לא נספר במעברים ולא משפיע על החישוב, וגם חל"ת לא משפיע, כי הוא נלקח רק במעברים בין תפקידים.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const f1=x=>(Math.round(x*10)/10).toLocaleString('he-IL');
+const TR=[
+ {id:'t1',name:'מסלול 1',sub:'רענון בט"ש ← פי"מ דבורה ← פיקוד דבורה',note:'רענון בט"ש (3 חודשים) מתבצע לפני תחילת 60 החודשים ולכן לא מופיע בציר.',ctl:[],pre:t=>[{n:'פי"מ דבורה',m:6,k:'pre'},{n:'פיקוד דבורה',m:8,k:'pre'}]},
+ {id:'t2',name:'מסלול 2',sub:'פי"מ גנ"ק או נשק ← קצין מחלקה',note:'',ctl:[{k:'dept',l:'קצין מחלקה',min:6,max:12,step:6,h:'6 למס"רים, 12 למי שלא היה מס"ר'}],pre:t=>[{n:'פי"מ גנ"ק / נשק',m:6,k:'pre'},{n:'קצין מחלקה',m:t.dept,k:'pre'}]},
+ {id:'t3',name:'מסלול 3',sub:'משל"ב בסיסי / סמפל"ג ב-29 / מפקד גס"י',note:'',ctl:[{k:'first',l:'תפקיד ראשון',min:12,max:24,step:1,h:'משל"ב / סמפל"ג / גס"י, בין 12 ל-24 חודשים'}],pre:t=>[{n:'משל"ב / סמפל"ג / גס"י',m:t.first,k:'pre'}]}
+];
+const CMD=[{k:'Ln',l:'פיקוד על נירית – ממשיכים לסער 5',min:1,max:54},{k:'Ls',l:'פיקוד על סער 5',min:1,max:54},{k:'Lx',l:'פיקוד על נירית – עוברים לאקס סטי"ל',min:1,max:56}];
+const PATHS=[{p:'s',t:'המשך לפיקוד על סער 5'},{p:'x',t:'מעבר לאקס מפקד סטי"ל אחרי נירית'}];
+const DEF=()=>({E:2,A:0,NN:7,NS:3,t:{
+ t1:{lo:2,hi:'',Ln:20,Ls:12,Lx:12,last:{},auto:{}},
+ t2:{lo:2,hi:'',Ln:20,Ls:12,Lx:12,dept:12,last:{},auto:{}},
+ t3:{lo:1,hi:2,Ln:20,Ls:12,Lx:12,first:18,last:{},auto:{}}}});
+let S=DEF();
+try{const sv=JSON.parse(localStorage.getItem('ofek-v2')||'null');if(sv&&sv.t)S=sv}catch(e){}
+const sum=a=>a.reduce((x,s)=>x+s.m,0);
+const sl=(t,p,c)=>{const id=t+p+'-'+c.k;return `<div class="ctl"><label for="${id}">${c.l}</label><span class="v" data-vt="${t}" data-vk="${c.k}"></span><input type="range" id="${id}" data-t="${t}" data-k="${c.k}" min="${c.min}" max="${c.max}" step="${c.step||1}">${c.h?`<small>${c.h}</small>`:''}</div>`};
+$('cards').innerHTML=TR.map(tr=>`<article class="card" id="${tr.id}">
+<div class="ch"><div><h3>${tr.name}</h3><div class="sub">${tr.sub}</div></div>
+<div class="intake"><label for="${tr.id}-lo">קצינים בשנה</label><input type="number" id="${tr.id}-lo" min="0" step="0.5" inputmode="decimal"><span>עד</span><input type="number" id="${tr.id}-hi" min="0" step="0.5" inputmode="decimal" placeholder="—" aria-label="${tr.name} – עד (לא חובה)"></div></div>
+<div class="contrib" id="${tr.id}-con"></div>
+${PATHS.map(P=>`<div class="path"><div class="ph"><h4>${P.t}</h4><div class="chips" id="${tr.id}${P.p}-chips"></div></div>
+<div class="gantt" id="${tr.id}${P.p}-g"></div><div class="chain" id="${tr.id}${P.p}-c"></div><div class="yrs" id="${tr.id}${P.p}-y"><span>שנה 1</span><span>שנה 2</span><span>שנה 3</span><span>שנה 4</span><span>שנה 5</span></div>
+<div class="list" id="${tr.id}${P.p}-l"></div>
+<div class="tctl">${tr.ctl.map(c=>sl(tr.id,P.p,Object.assign({},c,{h:c.h+' · משותף לשני ההמשכים'}))).join('')}${(P.p==='s'?CMD.filter(c=>c.k!=='Lx'):[CMD[2]]).map(c=>sl(tr.id,P.p,c)).join('')}
+<div class="ctl"><label for="${tr.id}${P.p}-last">אקס מפקד סטי"ל${P.p==='s'?' אחרי סער 5 (אופציונלי)':''}</label><span class="v" id="${tr.id}${P.p}-lv"></span><input type="range" id="${tr.id}${P.p}-last" data-last="${tr.id}|${P.p}" min="0" max="60" step="1"><small><button type="button" class="fill" data-fill="${tr.id}|${P.p}">השלם ל-60</button></small></div></div></div>`).join('')}
+${tr.note?`<div class="note">${tr.note}</div>`:''}</article>`).join('');
+function sync(){
+ $('E').value=S.E;$('A').value=S.A;$('NN').value=S.NN;$('NS').value=S.NS;
+ TR.forEach(tr=>{const t=S.t[tr.id];$(tr.id+'-lo').value=t.lo;$(tr.id+'-hi').value=t.hi});
+ document.querySelectorAll('input[data-k]').forEach(el=>{el.value=S.t[el.dataset.t][el.dataset.k]});
+}
+function build(tr,p){
+ const t=S.t[tr.id],pre=tr.pre(t);
+ const core=p==='s'?[{n:'התמחות נירית',m:4,k:'int'},{n:'פיקוד נירית',m:t.Ln,k:'nir'},{n:'התמחות סער 5',m:2,k:'int'},{n:'פיקוד סער 5',m:t.Ls,k:'s5'}]:[{n:'התמחות נירית',m:4,k:'int'},{n:'פיקוד נירית',m:t.Lx,k:'nir'}];
+ const used=sum(pre)+sum(core);
+ if(t.auto[p]!==false||t.last[p]==null)t.last[p]=Math.max(0,60-used);
+ const segs=pre.concat(core,[{n:'אקס מפקד סטי"ל',m:t.last[p],k:'xs'}]);
+ return{segs,total:used+t.last[p],chain:p==='s'?t.Ln+2+t.Ls:t.Lx,pre:sum(pre)+4};
+}
+function leaves(segs){
+ const out=[];let m=0;
+ for(let i=0;i<segs.length-1;i++){m+=segs[i].m;const a=segs[i],b=segs[i+1];
+  if(!a.m||!b.m||b.k==='nir'||(a.k==='nir'&&b.k==='int')||(a.k==='int'&&b.k==='s5'))continue;
+  out.push({m,a:a.n,b:b.n,best:b.n==='התמחות נירית'})}
+ return out;
+}
+function renderPath(tr,P){
+ const r=build(tr,P.p),id=tr.id+P.p,sc=Math.max(60,r.total),pc=v=>v/sc*100+'%';let x=0;
+ $(id+'-g').innerHTML=r.segs.filter(s=>s.m>0).map(s=>{const h=`<div class="seg ${s.k}" title="${s.n}: ${s.m} ח'" style="inset-inline-start:${pc(x)};width:${pc(s.m)}">${s.m>=5?s.n+' '+s.m:s.m}</div>`;x+=s.m;return h}).join('')+(sc>60?`<div class="end60" style="inset-inline-start:${pc(60)}" title="סוף 60 חודשים"></div>`:'');
+ const ok=r.chain<=36;
+ $(id+'-c').innerHTML=`<div class="${ok?'':'bad'}" style="inset-inline-start:${pc(r.pre)};width:${pc(r.chain)}"></div><span style="inset-inline-start:${pc(r.pre)};color:var(${ok?'--ok':'--bad'})">רצף פיקוד ${r.chain} ח'</span>`;
+ $(id+'-y').style.width=pc(60);fitSegs($(id+'-g'));
+ const d=r.total-60;
+ $(id+'-chips').innerHTML=(d===0?`<span class="chip ok">60 חודשים</span>`:`<span class="chip bad">${r.total} חודשים (${d>0?'+':''}${d})</span>`)+(ok?`<span class="chip ok">רצף פיקוד ${r.chain} ≤ 36</span>`:`<span class="chip bad">חריגה מהנחת יסוד: ${r.chain} ח' פיקוד ברציפות</span>`);
+ $(id+'-l').textContent=r.segs.filter(s=>s.m>0).map(s=>s.n+' '+s.m).join(' · ');
+ const t=S.t[tr.id];$(id+'-last').value=t.last[P.p];$(id+'-lv').textContent=t.last[P.p]+" ח'"+(t.auto[P.p]===false?'':' (אוטומטי)');
+ r.lv=leaves(r.segs);
+ return r;
+}
+
+function fitSegs(root){(root||document).querySelectorAll('.seg').forEach(el=>{let f=13;el.style.fontSize=f+'px';while(f>9&&(el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1)){f-=.5;el.style.fontSize=f+'px'}});}
+const segRO=new ResizeObserver(()=>fitSegs());segRO.observe($('cards'));
+// supply of command ship-months per year for intake vector n
+function supply(n){
+ const k=1-S.A/100,c=n.map(v=>v*k),C=c.reduce((a,b)=>a+b,0),q=C>0?Math.min(1,S.E/C):0;
+ let nir=0,s5=0;const per=[];
+ TR.forEach((tr,i)=>{const t=S.t[tr.id],a=c[i]*(1-q)*t.Ln+c[i]*q*t.Lx,b=c[i]*(1-q)*t.Ls;nir+=a;s5+=b;per.push({nir:a,s5:b})});
+ return{nir,s5,per,C,q};
+}
+function required(n){
+ const tot=n.reduce((a,b)=>a+b,0);if(tot<=0)return null;
+ const p=n.map(v=>v/tot),bar=k=>TR.reduce((a,tr,i)=>a+p[i]*S.t[tr.id][k],0);
+ const Ln=bar('Ln'),Ls=bar('Ls'),Lx=bar('Lx'),cN=S.NN*12,cS=S.NS*12;
+ const cs=S.E+cS/Ls,cn=S.E+Math.max(0,cN-S.E*Lx)/Ln,C=Math.max(cs,cn);
+ return{N:C/(1-S.A/100),bind:cs>=cn?'s5':'nir'};
+}
+function vals(t){const lo=Math.max(0,+t.lo||0),hi=t.hi===''||t.hi==null?lo:Math.max(lo,+t.hi||0);if(hi===lo)return[lo];return Array.from({length:6},(_,i)=>lo+(hi-lo)*i/5)}
+function render(){
+ $('E-v').textContent=f1(S.E);$('A-v').textContent=S.A+'%';
+ S.NN=Math.max(1,+S.NN||7);S.NS=Math.max(1,+S.NS||3);
+ document.querySelectorAll('[data-vk]').forEach(el=>{el.textContent=S.t[el.dataset.vt][el.dataset.vk]+" ח'"});
+ document.querySelectorAll('input[data-k]').forEach(el=>{if(el!==document.activeElement)el.value=S.t[el.dataset.t][el.dataset.k]});
+ let bad=0;const LV={},RS=[];TR.forEach(tr=>PATHS.forEach(P=>{const r=renderPath(tr,P);LV[tr.id+P.p]=r.lv;RS.push({tr,P,r});if(r.total!==60||r.chain>36)bad++}));
+ $('leaveGrid').innerHTML=TR.map(tr=>`<div class="lcol"><h3>${tr.name}</h3>${PATHS.map(P=>`<h4>${P.t}</h4><ul>${LV[tr.id+P.p].map(l=>`<li class="${l.best?'best':''}">בסיום חודש ${l.m}: בין ${l.a} ל${l.b}${l.best?' (מומלץ ביותר)':''}</li>`).join('')}</ul>`).join('')}</div>`).join('');
+ const V=TR.map(tr=>vals(S.t[tr.id])),lo=V.map(v=>v[0]),hi=V.map(v=>v[v.length-1]);
+ let worst=null,best=null,combos=[[]];
+ V.forEach(v=>{combos=combos.flatMap(c=>v.map(x=>c.concat(x)))});
+ combos.forEach(n=>{const r=required(n);if(!r)return;if(!worst||r.N>worst.N)worst=Object.assign({n},r);if(!best||r.N<best.N)best=Object.assign({n},r)});
+ const pLo=lo.reduce((a,b)=>a+b,0),pHi=hi.reduce((a,b)=>a+b,0),rng=V.some(v=>v.length>1);
+ const sup=supply(lo),cN=S.NN*12,cS=S.NS*12;
+ TR.forEach((tr,i)=>{const s=sup.per[i];$(tr.id+'-con').innerHTML=lo[i]>0?`${rng&&V[i].length>1?'בקצה התחתון, ':''}המסלול מאייש בממוצע <b>${f1(s.nir/12)}</b> ניריות ו-<b>${f1(s.s5/12)}</b> סערי 5`:'<span class="sub">לא הוזנו קצינים למסלול הזה</span>'});
+ if(!worst){$('N').textContent='—';$('Nx').textContent='הזן מספר קצינים לפחות במסלול אחד';$('rows').innerHTML='';$('msg').innerHTML='';return}
+ $('N').textContent=Math.ceil(worst.N-1e-9);
+ $('Nx').textContent=rng?`בין ${f1(best.N)} ל-${f1(worst.N)} לפי השילובים בטווחים שהוזנו. המספר הגדול מוצג כמספר לתכנון`:`ערך מדויק: ${f1(worst.N)} בשנה, לפי החלוקה שהוזנה`;
+ const gap=Math.ceil(worst.N-1e-9)-pLo;
+ $('rows').innerHTML=[
+  ['קצינים שהוזנו בכל המסלולים',rng?f1(pLo)+'–'+f1(pHi):f1(pLo)],
+  [gap>0?'חסרים בקצה התחתון':'מרווח בקצה התחתון',(gap>0?'':'+')+f1(-gap)],
+  ['מגיעים לפיקוד בשנה (אחרי נשירה)',f1(sup.C)],
+  ['מתוכם עוברים לאקס מפקד סטי"ל',f1(sup.C*sup.q)],
+  ['מה קובע את המספר',worst.bind==='s5'?'תקני סער 5':'תקני נירית']
+ ].map(r=>`<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
+ const tn=sup.nir/12,ts=sup.s5/12,lbl=rng?' (בקצה התחתון של הטווחים)':'';
+ const m=[],gN=S.NN-tn,gS=S.NS-ts;let cls='ok';
+ const KL={Ln:'פיקוד נירית (ממשיכים לסער 5)',Lx:'פיקוד נירית (עוברים לאקס סטי"ל)',Ls:'פיקוד סער 5'};
+ const Gp=n=>{const x=supply(n);return{n:S.NN-x.nir/12,s:S.NS-x.s5/12}};
+ const withT=(tid,k,v,fn)=>{const bak=JSON.stringify(S.t);S.t[tid][k]=v;const r=fn();S.t=JSON.parse(bak);return r};
+ const side=(tr,k)=>{const r=build(tr,k==='Lx'?'x':'s'),w=[];if(r.chain>36)w.push(`רצף פיקוד של ${r.chain} ח', מעל 36`);if(r.total>60)w.push(`${r.total} חודשים במסלול, מעל 60`);return w.length?` <span style="color:var(--bad)">(משמעות: ${w.join('; ')})</span>`:''};
+ const nOff=x=>Math.abs(x-1)<1e-9?'קצין אחד':f1(x)+' קצינים';
+ const tenure=(k,which,dir)=>TR.map((tr,i)=>{if(lo[i]<=0)return'';const t=S.t[tr.id],cur=t[k],mx=+$(tr.id+(k==='Lx'?'x':'s')+'-'+k).max;
+  for(let v=cur+dir;v>=1&&v<=mx;v+=dir){const ok=withT(tr.id,k,v,()=>{const g=Gp(lo);return dir>0?g[which]<=0.05:g[which]>=-0.05});
+   if(ok)return `<li>${tr.name}: ${dir>0?'להאריך':'לקצר'} את ${KL[k]} מ-${cur} ל-${v} ח'${withT(tr.id,k,v,()=>side(tr,k))}</li>`}
+  return ''}).join('');
+ const people=()=>TR.map((tr,i)=>{for(let d=0.5;d<=20;d+=0.5){const n=lo.slice();n[i]+=d;const g=Gp(n);if(g.n<=0.05&&g.s<=0.05)return `<li>להוסיף ${nOff(d)} בשנה ל${tr.name} (מ-${f1(lo[i])} ל-${f1(lo[i]+d)})</li>`}return''}).join('');
+ if(gN>0.05||gS>0.05){cls='bad';
+  m.push(`<b>פער איוש${lbl}:</b> ${[gN>0.05?`${f1(gN)} ניריות ללא מפקד בממוצע`:'',gS>0.05?`${f1(gS)} סערי 5 ללא מפקד בממוצע`:''].filter(Boolean).join(' ו-')}. לפי החלוקה שהוזנה ${Math.abs(Math.max(0,worst.N-pLo)-1)<1e-9?'חסר':'חסרים'} ${nOff(Math.max(0,worst.N-pLo))} בשנה.`);
+  const pp=people();if(pp)m.push(`<div style="margin-top:8px"><b>אפשרות א' – להוסיף קצינים (כל שורה סוגרת את הפער לבדה):</b><ul>${pp}</ul></div>`);
+  let tt='';if(gN>0.05)tt+=tenure('Ln','n',1)+tenure('Lx','n',1);if(gS>0.05)tt+=tenure('Ls','s',1);
+  if(tt)m.push(`<div style="margin-top:8px"><b>אפשרות ב' – להאריך קדנציה (כל שורה סוגרת את ${gN>0.05&&gS>0.05?'הפער מאותו סוג':'הפער'} לבדה):</b><ul>${tt}</ul>${gN>0.05&&gS>0.05?'<div class="note">יש פער גם בניריות וגם בסערי 5, ולכן צריך שינוי אחד מכל סוג.</div>':''}</div>`);
+  else if(!pp)m.push(`<div style="margin-top:8px">לא נמצא שינוי יחיד שסוגר את הפער. כדאי לשלב תוספת קצינים עם הארכת קדנציות.</div>`);
+ } else m.push(`<b>הכמות שהוזנה מספיקה${rng?' בכל הטווח':''}.</b> אין פערי איוש בניריות ובסערי 5.`);
+ if(tn>S.NN+0.05){const tt=tenure('Ln','n',-1)+tenure('Lx','n',-1);
+  m.push(`<div style="margin-top:8px"><b>עודף של ${f1(tn-S.NN)} מפקדי נירית${lbl}:</b> לא כל הקצינים יוכלו לבצע את קדנציית הנירית שנקבעה.${tt?` כל אחת מהאפשרויות הבאות מבטלת את העודף:<ul>${tt}</ul>`:''}</div>`)}
+ if(ts>S.NS+0.05){const tt=tenure('Ls','s',-1);
+  m.push(`<div style="margin-top:8px"><b>עודף של ${f1(ts-S.NS)} מפקדי סער 5${lbl}:</b> לא כל הקצינים יוכלו לבצע את קדנציית סער 5 שנקבעה.${tt?` כל אחת מהאפשרויות הבאות מבטלת את העודף:<ul>${tt}</ul>`:''}</div>`)}
+ const V2=[];RS.forEach(({tr,P,r})=>{const t=S.t[tr.id],nm=`${tr.name} – ${P.p==='s'?'המשך לסער 5':'מעבר לאקס סטי"ל'}`,last=t.last[P.p],d=r.total-60;
+  if(d>0){const fx=[];if(last>=d)fx.push(`לקצר את אקס מפקד סטי"ל מ-${last} ל-${last-d} ח'`);
+   if(P.p==='s'){if(t.Ls-d>=1)fx.push(`לקצר את פיקוד סער 5 מ-${t.Ls} ל-${t.Ls-d} ח'`);if(t.Ln-d>=1)fx.push(`לקצר את פיקוד נירית מ-${t.Ln} ל-${t.Ln-d} ח'`)}else if(t.Lx-d>=1)fx.push(`לקצר את פיקוד נירית מ-${t.Lx} ל-${t.Lx-d} ח'`);
+   V2.push(`<li><b>${nm}:</b> ${r.total} חודשים, ${d} מעל 60. לתיקון: ${fx.join(', או ')}.</li>`)}
+  if(d<0)V2.push(`<li><b>${nm}:</b> ${r.total} חודשים, ${-d} פחות מ-60. לתיקון: להאריך את אקס מפקד סטי"ל מ-${last} ל-${last-d} ח' (או ללחוץ "השלם ל-60").</li>`);
+  if(r.chain>36){const e=r.chain-36,fx=P.p==='s'?[t.Ls-e>=1?`לקצר את פיקוד סער 5 מ-${t.Ls} ל-${t.Ls-e} ח'`:'',t.Ln-e>=1?`לקצר את פיקוד נירית מ-${t.Ln} ל-${t.Ln-e} ח'`:''].filter(Boolean):[`לקצר את פיקוד נירית מ-${t.Lx} ל-${t.Lx-e} ח'`];
+   V2.push(`<li><b>${nm}:</b> רצף פיקוד של ${r.chain} ח', ${e} מעל 36 (חריגה מהנחת יסוד). לעמידה בהנחה: ${fx.join(', או ')}. שים לב שקיצור קדנציה משפיע על האיוש.</li>`)}});
+ m.push(V2.length?`<div style="margin-top:10px"><b style="color:var(--bad)">חריגות במסלולים:</b><ul>${V2.join('')}</ul></div>`:'<div style="margin-top:8px">כל ששת מסלולי המשנה עומדים ב-60 חודשים ובמגבלת רצף הפיקוד.</div>');
+ if(V2.length)cls='bad';
+ $('msg').innerHTML=`<div class="msg ${cls}">${m.join('')}</div>`;
+ try{localStorage.setItem('ofek-v2',JSON.stringify(S))}catch(e){}
+}
+document.addEventListener('input',e=>{
+ const el=e.target,id=el.id;
+ if(el.dataset.last){const[t,p]=el.dataset.last.split('|');S.t[t].last[p]=+el.value;S.t[t].auto[p]=false}
+ else if(['E','A','NN','NS'].includes(id))S[id]=+el.value;
+ else if(el.dataset.k)S.t[el.dataset.t][el.dataset.k]=+el.value;
+ else{const m=id.match(/^(t\d)-(\w+)$/);if(!m)return;const t=S.t[m[1]];
+  if(m[2]==='lo'||m[2]==='hi')t[m[2]]=el.value===''?'':+el.value;else t[m[2]]=+el.value}
+ render();
+});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.fill){const[t,p]=b.dataset.fill.split('|');S.t[t].auto[p]=true;render()}
+ if(b.id==='reset'){S=DEF();sync();render()}});
+sync();render();
+}
+</script>
+</body>
+</html>
